@@ -1,0 +1,24 @@
+# Requires an ingress controller and an existing TLS Secret bank-tls.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: core-bank
+  namespace: core-bank
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "3m"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [bank.example.com]
+      secretName: bank-tls
+  rules:
+    - host: bank.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: core-bank
+                port: {number: 80}

@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import { transaction } from './config/database.js';
+import { fail,id,text } from './security.js';
+import { audit,notify } from './workflows.js';
+export function sharedApi(db,role){const r=Router();
+ const who=req=>role==='CUSTOMER'?req.customer:req.staff;
+ r.get('/notifications',async(req,res)=>res.json({notifications:(await db.query('SELECT * FROM notifications WHERE user_id=$1 ORDER BY notification_id DESC LIMIT 100',[who(req).user_id])).rows}));
+ r.post('/notifications/read',async(req,res)=>{await db.query('UPDATE notifications SET read_at=now() WHERE user_id=$1 AND read_at IS NULL',[who(req).user_id]);res.json({message:'Notifications marked read.'});});
+ r.get('/tickets',async(req,res)=>res.json({tickets:(await db.query(`SELECT t.*,c.customer_number FROM support_tickets t JOIN customers c USING(customer_id) ${role==='CUSTOMER'?'WHERE t.customer_id=$1':'WHERE c.branch_id=$1'} ORDER BY updated_at DESC LIMIT 200`,[role==='CUSTOMER'?who(req).customer_id:who(req).branch_id])).rows}));
+ r.post('/tickets',async(req,res)=>{if(role!=='CUSTOMER')fail(403,'Customer action only.');await transaction(db,async c=>{const t=await c.query('INSERT INTO support_tickets(customer_id,subject) VALUES($1,$2) RETURNING ticket_id',[who(req).customer_id,text(req.body.subject,'Subject',3,150)]);await c.query('INSERT INTO ticket_messages(ticket_id,author_id,message) VALUES($1,$2,$3)',[t.rows[0].ticket_id,who(req).user_id,text(req.body.message,'Message',5,2000)]);});res.status(201).json({message:'Support request created.'});});
+ async function ticket(req){const t=(await db.query('SELECT * FROM support_tickets WHERE ticket_id=$1',[id(req.params.id)])).rows[0];if(!t||(role==='CUSTOMER'&&t.customer_id!==who(req).customer_id))fail(404,'Ticket not found.');return t;}
+ r.get('/tickets/:id',async(req,res)=>{const t=await ticket(req);res.json({ticket:t,messages:(await db.query('SELECT m.message_id,m.message,m.created_at,r.role_name FROM ticket_messages m JOIN users u ON u.user_id=m.author_id JOIN roles r USING(role_id) WHERE ticket_id=$1 ORDER BY message_id',[t.ticket_id])).rows});});
+ r.post('/tickets/:id/reply',async(req,res)=>{const t=await ticket(req);const message=text(req.body.message,'Message',1,2000);await transaction(db,async c=>{await c.query('INSERT INTO ticket_messages(ticket_id,author_id,message) VALUES($1,$2,$3)',[t.ticket_id,who(req).user_id,message]);await c.query("UPDATE support_tickets SET status='OPEN',updated_at=now() WHERE ticket_id=$1",[t.ticket_id]);await audit(c,who(req).user_id,'SUPPORT_REPLY','TICKET',t.ticket_id);if(role!=='CUSTOMER'){const u=(await c.query('SELECT user_id FROM customers WHERE customer_id=$1',[t.customer_id])).rows[0];await notify(c,u.user_id,'New reply to support ticket #'+t.ticket_id);}});res.json({message:'Reply saved.'});});
+ r.post('/tickets/:id/resolve',async(req,res)=>{const t=await ticket(req);await transaction(db,async c=>{await c.query("UPDATE support_tickets SET status='RESOLVED',updated_at=now() WHERE ticket_id=$1",[t.ticket_id]);await audit(c,who(req).user_id,'RESOLVE_TICKET','TICKET',t.ticket_id);});res.json({message:'Ticket resolved.'});});
+ return r;}

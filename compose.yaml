@@ -1,0 +1,43 @@
+# Local container test only. Cloud uses managed PostgreSQL and HTTPS.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: core_banking_v3
+      POSTGRES_USER: corebank
+      POSTGRES_PASSWORD: ${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD in your local .env}
+    volumes:
+      - bank-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U corebank -d core_banking_v3"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  migrate:
+    build: .
+    command: ["node", "src/migrate.js"]
+    environment: &database
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: core_banking_v3
+      DB_USER: corebank
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    build: .
+    environment:
+      <<: *database
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 3000
+      APP_ORIGIN: http://localhost:3000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+volumes:
+  bank-db:

@@ -1,0 +1,40 @@
+{
+  "name": "core-banking-api",
+  "version": "3.0.1",
+  "description": "Backend API for the core banking management system",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:check": "node src/checkDatabase.js",
+    "db:migrate": "node src/migrate.js",
+    "db:demo": "node src/demo.js",
+    "employee:create": "node src/createEmployee.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "admin:create": "node src/bootstrap.js",
+    "db:inventory": "node src/inventory.js"
+  },
+  "keywords": [
+    "banking",
+    "express",
+    "postgresql",
+    "rest-api"
+  ],
+  "author": "",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.4",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.0",
+    "helmet": "^8.3.0",
+    "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.8"
+  }
+}

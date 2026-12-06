@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core-bank
+  namespace: core-bank
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: core-bank}
+  template:
+    metadata:
+      labels: {app: core-bank}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: app
+          image: YOUR_REGISTRY/core-bank:3.0.0
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef: {name: bank-config}
+            - secretRef: {name: bank-db}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          startupProbe:
+            httpGet: {path: /health, port: 3000}
+            failureThreshold: 20
+            periodSeconds: 3
+          readinessProbe:
+            httpGet: {path: /ready, port: 3000}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: 3000}
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-bank
+  namespace: core-bank
+spec:
+  selector: {app: core-bank}
+  ports:
+    - port: 80
+      targetPort: 3000

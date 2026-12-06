@@ -1,0 +1,75 @@
+CORE BANK 3.0.1 - UPDATE YOUR EXISTING V3 PROJECT
+
+Your existing database, customers, documents, staff and passwords are retained.
+This release adds no tables or migrations. Do not create another database.
+Do not run admin:create or db:demo again.
+
+1. In the terminal running your old project, press Ctrl+C to stop the server.
+2. Keep your old project folder as a backup.
+3. Extract this new ZIP into a separate folder, for example C:\BankingV301.
+4. Open the new inner core-banking-api folder (it contains package.json).
+5. COPY the .env file from your currently working old project into this new
+   core-banking-api folder. Do not replace it with .env.example. The old .env
+   tells the new code to use your EXISTING database and PostgreSQL password.
+6. In File Explorer, click the address bar, type powershell and press Enter.
+7. Run each command below separately in that PowerShell window:
+
+   node -p "require('./package.json').version"
+
+   Expected: 3.0.1
+
+   npm.cmd ci
+
+   Wait for installation to finish. Then:
+
+   npm.cmd run db:check
+
+   Confirm the displayed database name is the SAME one your old app used.
+   If it is different, stop and correct .env before starting the website.
+   No database migration command is required for this update from v3.0.0.
+
+   npm.cmd start
+
+8. Keep the server window running. Open your usual localhost portal URL.
+9. Press Ctrl+F5 in EACH open portal tab to reload the updated JavaScript.
+   Sign in with your existing credentials if asked.
+
+CONTINUE YOUR EXISTING KYC REQUEST (NO NEW UPLOAD REQUIRED)
+
+1. Employee -> Customers -> Open the customer.
+2. Read KYC progress. Both documents already show REVIEWED in your screenshots.
+3. Click Review / recommend KYC #1 (or the actual request number displayed).
+4. Select Recommend to manager, enter a note of at least 10 characters,
+   and click Save KYC recommendation.
+5. Manager -> Approval queue. The initial Status now correctly shows RECOMMENDED.
+6. Find Kind KYC and click Approve / reject KYC.
+7. Select Approve, enter a note and click Save KYC decision.
+8. Customer -> KYC documents: check VERIFIED and both request-level notes.
+9. Manager -> Approval queue -> ACCOUNT request #2 (if already RECOMMENDED).
+   Open Review details, select Approve, enter a note, Save account decision.
+   If the ACCOUNT request is SUBMITTED, its employee must recommend it first.
+10. Customer -> Overview: the account should now show ACTIVE.
+
+HOW TO READ NOTES
+
+- Employee document-review notes appear beside the individual proof files.
+- Employee recommendation notes appear in KYC request decisions after the
+  employee submits the overall KYC recommendation or asks for corrections.
+- Manager decision notes appear after the manager saves approval/rejection.
+- Where a step has not happened, an explanation appears instead of a bare dash.
+
+WHAT CHANGED
+
+- All status is now a valid queue selection.
+- The visible initial filter matches the initial results.
+- The queue states which filter is currently applied.
+- KYC requests have explicit review/recommend and approve/reject actions.
+- After a document review, the employee returns to the customer with next steps.
+- Customer KYC shows the next actor, document notes and decision notes separately.
+- Account requests clearly explain that KYC approval must happen first.
+- Pending/verified KYC hides repeat-upload and repeat-submit controls.
+
+Checks: all 40 existing automated test results passed; focused DOM/HTTP testing
+covered the entire document-review -> recommendation -> KYC approval -> account
+activation sequence and customer note visibility. Native Windows browser and
+PostgreSQL checks should still be completed on your laptop. Nothing was deployed.
